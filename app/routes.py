@@ -15,6 +15,16 @@ import base64
 from io import BytesIO
 from PIL import Image
 
+def salvar_imagem(file):
+    """Salva arquivos tradicionais caso o recorte não seja utilizado."""
+    if file and file.filename != '':
+        extensao = file.filename.rsplit('.', 1)[1].lower() if '.' in file.filename else ''
+        if extensao in ALLOWED_EXTENSIONS:
+            nome_arquivo = f"{uuid.uuid4().hex}_{secure_filename(file.filename)}"
+            caminho_completo = os.path.join(current_app.config['UPLOAD_FOLDER'], nome_arquivo)
+            file.save(caminho_completo)
+            return f"/static/uploads/{nome_arquivo}"
+    return None
 
 def salvar_imagem_cortada(dados_base64, prefixo="receita"):
     """Decodifica a imagem cortada pelo navegador e salva como arquivo JPG/PNG no disco."""
@@ -398,9 +408,16 @@ def formulario_editar_receita(id):
         receita.lista_ingredientes = request.form.get('lista_ingredientes').strip()
         receita.modo_preparo = request.form.get('modo_preparo').strip()
 
-        file_imagem = request.files.get('imagem_arquivo')
-        nova_imagem = salvar_imagem(file_imagem)
+        # 1. Prioriza a imagem recortada enviada pelo Cropper.js (Base64)
+        imagem_base64 = request.form.get('imagem_cortada')
+        nova_imagem = salvar_imagem_cortada(imagem_base64, prefixo="receita")
 
+        # 2. Caso não haja recorte, tenta salvar como arquivo tradicional
+        if not nova_imagem:
+            file_imagem = request.files.get('imagem_arquivo')
+            nova_imagem = salvar_imagem(file_imagem)
+
+        # Só substitui a imagem no banco se uma nova tiver sido enviada
         if nova_imagem:
             receita.imagem_url = nova_imagem
 
@@ -418,7 +435,6 @@ def formulario_editar_receita(id):
         "categoria_id": receita.categoria_idcategoria
     }
     return render_template('editar_receita.html', receita=dados_receita, categorias=categorias)
-
 
 # 🗑️ Excluir Receita
 @main.route('/receita/<int:id>/excluir', methods=['POST'])

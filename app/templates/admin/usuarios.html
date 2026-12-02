@@ -12,18 +12,43 @@
 </head>
 <body>
     <header class="navbar">
-        <a href="/" class="logo-link">
-            <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo Mangut" class="navbar-logo">
-        </a>
-        <nav class="nav-links">
-            <a href="/receitas">Receitas</a>
-            <a href="/admin/usuarios" class="active">👥 Usuários</a>
-            <a href="/perfil">Meu Perfil</a>
-        </nav>
-        <div class="nav-actions">
-            <a href="/logout" class="btn-logout">🚪 Sair</a>
-        </div>
-    </header>
+    <!-- Logótipo à esquerda -->
+    <a href="/" class="logo-link">
+        <img src="{{ url_for('static', filename='img/logo.png') }}" alt="Logo Mangut" class="navbar-logo">
+    </a>
+
+    <!-- Links de navegação centrais -->
+    <nav class="nav-links">
+        <a href="/receitas">Receitas</a>
+        <a href="/categorias">Categorias</a>
+        {% if current_user.is_authenticated %}
+            <a href="/pastas">Minhas Pastas</a>
+        {% endif %}
+        <a href="/sobre">Quem somos</a>
+        {% if current_user.is_authenticated and current_user.is_admin %}
+            <a href="/admin/usuarios" title="Gerir utilizadores">Usuários</a>
+        {% endif %}
+    </nav>
+
+    <!-- Ações e Perfil à direita -->
+    <div class="nav-actions">
+        {% if current_user.is_authenticated %}
+            <a href="/perfil" class="navbar-user-link" title="Ver o meu perfil">
+                {% if current_user.foto_perfil %}
+                    <img src="{{ current_user.foto_perfil }}" alt="{{ current_user.nome }}" class="navbar-avatar-thumb">
+                {% else %}
+                    <span class="navbar-avatar-placeholder">{{ current_user.nome[0] | upper }}</span>
+                {% endif %}
+                <span class="navbar-user-name">{{ current_user.nome }} {% if current_user.is_admin %}(ADM){% endif %}</span>
+            </a>
+            <a href="/receita/nova" class="btn-primary">+ Nova Receita</a>
+            <a href="/logout" class="btn-logout" title="Sair do sistema">🚪 Sair</a>
+        {% else %}
+            <a href="/login" class="btn-primary">Entrar</a>
+            <a href="/cadastro" style="color: var(--text-accent); font-weight: 600; text-decoration: none;">Cadastrar</a>
+        {% endif %}
+    </div>
+</header>
 
     <main class="container">
         <!-- Exibição de Alertas Flash -->
@@ -41,7 +66,7 @@
 
         <div class="section-header">
             <div>
-                <h2>👥 Administração de Gastrônomos & Acessos</h2>
+                <h2>Administração de Gastrônomos & Acessos</h2>
                 <p style="color: var(--text-secondary); margin-top: 0.3rem;">Total de {{ usuarios|length }} contas cadastradas na plataforma.</p>
             </div>
             <a href="/" class="btn-primary" style="font-size: 0.85rem;">← Voltar ao Início</a>
@@ -112,7 +137,7 @@
                                     <!-- Ativar / Desativar -->
                                     <form action="{{ url_for('main.admin_alternar_status', id=u.idgastronomos) }}" method="POST">
                                         <button type="submit" class="btn-table-action" style="color: {% if u.ativo %}#f59e0b{% else %}#10b981{% endif %};" title="Bloquear ou liberar acesso">
-                                            {% if u.ativo %}⏸️ Desativar{% else %}▶️ Reativar{% endif %}
+                                            {% if u.ativo %}Desativar{% else %}Reativar{% endif %}
                                         </button>
                                     </form>
 
